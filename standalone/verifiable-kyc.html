@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Verifiable KYC</title>
+<meta name="description" content="Standalone single-file build of the Verifiable KYC hybrid AI-on-ledger demo: GBM scoring, append-only ledger, analyst console, API playground, federated learning and audit — no server required." />
+<style>
+  :root {
+    --bg: #000;
+    --fg: #f8fafc;
+    --card: #0d0d0d;
+    --muted: #171717;
+    --muted-fg: #a9b4c4;
+    --border: #292929;
+    --input: #242424;
+    --primary: #3b82f6;
+    --primary-soft: rgba(59,130,246,.12);
+    --accent: #06b6d4;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --danger: #dc2626;
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    -webkit-font-smoothing: antialiased; min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+  code { font-family: var(--mono); font-size: .9em; }
+  .container { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+  .muted { color: var(--muted-fg); }
+  .primary { color: var(--primary); }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  .mono { font-family: var(--mono); }
+  .break { word-break: break-all; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .small { font-size: 13px; } .xs { font-size: 12px; }
+  .cap { text-transform: capitalize; }
+  .gradient-text { background: linear-gradient(135deg, #3b82f6, #0ea5e9 60%, #06b6d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* header */
+  header.top { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--border); background: rgba(0,0,0,.88); backdrop-filter: blur(8px); }
+  header.top .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .brand svg { color: var(--primary); }
+  nav.main { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav.main a { padding: 6px 12px; border-radius: 999px; font-size: 14px; color: var(--muted-fg); transition: color .15s, background .15s; }
+  nav.main a:hover { color: var(--fg); }
+  nav.main a.active { background: var(--muted); color: var(--fg); }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* controls */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; border: 1px solid transparent; padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; background: var(--primary); color: #fff; transition: filter .15s, background .15s; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.outline { background: transparent; border-color: var(--border); color: var(--fg); }
+  .btn.outline:hover { background: var(--muted); }
+  .btn.sm { padding: 6px 12px; font-size: 13px; }
+  .btn.lg { padding: 12px 22px; font-size: 15px; }
+  .btn.block { width: 100%; }
+  .btn.link { background: none; color: var(--primary); padding: 0; border: 0; }
+  .btn.link:hover { text-decoration: underline; }
+  input.field, select.field, textarea.field {
+    background: var(--card); color: var(--fg); border: 1px solid var(--input); border-radius: 8px;
+    padding: 9px 12px; font: inherit; font-size: 14px; outline: none; transition: border-color .15s;
+  }
+  input.field:focus, select.field:focus, textarea.field:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
+  textarea.field { width: 100%; resize: vertical; }
+  textarea.code { font-family: var(--mono); font-size: 12px; background: var(--bg); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+  .card.pad { padding: 20px; } .card.pad-lg { padding: 24px; }
+  .card.dashed { border-style: dashed; background: rgba(13,13,13,.5); }
+  .badge { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .pill { display: inline-flex; border-radius: 999px; border: 1px solid; padding: 1px 8px; font-size: 12px; font-weight: 500; }
+  .pill.High { background: rgba(16,185,129,.15); color: #34d399; border-color: rgba(16,185,129,.3); }
+  .pill.Medium { background: rgba(245,158,11,.15); color: #fbbf24; border-color: rgba(245,158,11,.3); }
+  .pill.Low { background: rgba(244,63,94,.15); color: #fb7185; border-color: rgba(244,63,94,.3); }
+
+  h1 { font-size: 30px; line-height: 1.2; margin: 0; font-weight: 700; }
+  h2 { font-size: 17px; margin: 0; font-weight: 600; }
+  h3 { margin: 0; font-weight: 600; font-size: 16px; }
+  .page { padding-top: 32px; padding-bottom: 64px; }
+  .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+  .grid { display: grid; gap: 24px; }
+  .g-side { grid-template-columns: 1fr; }
+  @media (min-width: 1024px) { .g-side { grid-template-columns: 1fr 280px; } .g-side.wide { grid-template-columns: 1fr 320px; } .g-3 { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 768px) { .md-2 { grid-template-columns: repeat(2, 1fr); } .md-3 { grid-template-columns: repeat(3, 1fr); } }
+  .stack > * + * { margin-top: 24px; }
+  .fit { height: fit-content; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 500; color: var(--muted-fg); padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr.click { cursor: pointer; }
+  tbody tr:hover { background: rgba(23,23,23,.6); }
+  .trunc { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* landing */
+  .hero { padding-top: 56px; padding-bottom: 64px; }
+  .eyebrow { font-size: 13px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); margin: 0 0 12px; }
+  .hero h1 { font-size: clamp(34px, 6vw, 60px); max-width: 780px; }
+  .lead { font-size: 18px; color: var(--muted-fg); max-width: 680px; margin: 20px 0 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .metrics { margin-top: 48px; display: grid; gap: 16px; grid-template-columns: 1fr; padding: 24px; }
+  @media (min-width: 640px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
+  .metric-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted-fg); margin-bottom: 8px; }
+  .metric-label svg { color: var(--primary); }
+  .metric-value { font-size: 26px; font-weight: 700; }
+  .band { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: rgba(23,23,23,.4); padding: 64px 0; }
+  .section { padding-top: 64px; padding-bottom: 64px; }
+  .section h2.big { font-size: 30px; font-weight: 700; }
+
+  /* progress */
+  .progress { height: 8px; border-radius: 999px; background: var(--secondary, #1e293b); overflow: hidden; }
+  .progress > div { height: 100%; background: var(--primary); border-radius: 999px; transition: width .4s ease; }
+
+  /* decision */
+  .choice { display: block; width: 100%; text-align: left; border: 1px solid var(--border); background: var(--bg); color: var(--muted-fg); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 14px; cursor: pointer; transition: all .15s; }
+  .choice:hover { color: var(--fg); }
+  .choice.sel { border-color: var(--primary); background: var(--primary-soft); color: var(--fg); }
+  .timeline li { border-left: 2px solid var(--border); padding-left: 12px; }
+  ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain > li + li, ol.plain > li + li { margin-top: 14px; }
+
+  /* pipeline */
+  .step { display: flex; gap: 12px; }
+  .step svg { flex: none; margin-top: 2px; }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  pre.json { margin: 0; max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); padding: 12px; font: 12px/1.5 var(--mono); color: var(--muted-fg); white-space: pre; }
+  pre.json.tall { max-height: 460px; }
+
+  /* tabs */
+  .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--muted); margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { border: 0; background: transparent; color: var(--muted-fg); padding: 6px 12px; border-radius: 7px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .tabs button.on { background: var(--bg); color: var(--fg); }
+
+  dl.kv { display: grid; gap: 10px 24px; margin: 12px 0 0; font-size: 14px; }
+  @media (min-width: 640px) { dl.kv { grid-template-columns: 1fr 1fr; } }
+  dl.kv dt { color: var(--muted-fg); } dl.kv dd { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .between { justify-content: space-between; }
+
+  /* toasts */
+  #toasts { position: fixed; bottom: 16px; right: 16px; left: 16px; z-index: 100; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+  .toast { pointer-events: auto; max-width: 380px; width: 100%; background: #0f0f0f; border: 1px solid var(--border); border-left: 3px solid var(--good); border-radius: 10px; padding: 12px 14px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.6); animation: tin .2s ease; }
+  .toast.err { border-left-color: var(--bad); }
+  @keyframes tin { from { transform: translateY(8px); opacity: 0; } }
+  .standalone-note { border: 1px solid rgba(59,130,246,.3); background: var(--primary-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--muted-fg); }
+  .status { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+  .status.ok { background: rgba(16,185,129,.15); color: var(--good); }
+  .status.fail { background: rgba(244,63,94,.15); color: var(--bad); }
+  footer.foot { border-top: 1px solid var(--border); padding: 20px 0; font-size: 12px; color: var(--muted-fg); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="container" style="padding:0">
+    <div class="row">
+      <a href="#/" class="brand"><span data-icon="shield"></span><span>Verifiable KYC</span></a>
+      <nav class="main" id="nav">
+        <a href="#/" data-route="/">Case Study</a>
+        <a href="#/console" data-route="/console">Console</a>
+        <a href="#/playground" data-route="/playground">Playground</a>
+        <a href="#/federated" data-route="/federated">Federated</a>
+        <a href="#/audit" data-route="/audit">Audit</a>
+      </nav>
+      <div class="hdr-actions">
+        <select class="field" id="role" aria-label="Demo role" style="width:130px">
+          <option value="viewer">Viewer</option>
+          <option value="analyst">Analyst</option>
+          <option value="engineer">Engineer</option>
+        </select>
+        <button class="btn outline sm" id="reset"><span data-icon="reset"></span>Reset demo</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="app"></main>
+<footer class="foot"><div class="container">Standalone build — the API, GBM model, permissioned ledger and federated rounds all run in this page; state is kept in this browser's local storage. Synthetic data only.</div></footer>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+ * Verifiable KYC — standalone build
+ * Ports server/{index,db,seed,scoring,ledger,fl}.ts and server/ml/gbm.ts
+ * to the browser. All /api routes are served by an in-page router
+ * (api.handle) so the UI and the API explorer share one code path.
+ * ===================================================================== */
+
+/* ---------------- SHA-256 (sync, UTF-8) ---------------- */
+const SHA_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256hex(str) {
+  const bytes = new TextEncoder().encode(str);
+  const l = bytes.length, nBlocks = (l + 9 + 63) >> 6;
+  const buf = new Uint8Array(nBlocks * 64);
+  buf.set(bytes); buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  const bits = l * 8;
+  dv.setUint32(buf.length - 8, Math.floor(bits / 0x100000000));
+  dv.setUint32(buf.length - 4, bits >>> 0);
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const w = new Uint32Array(64);
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let b = 0; b < nBlocks; b++) {
+    const off = b * 64;
+    for (let t = 0; t < 16; t++) w[t] = dv.getUint32(off + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = r(w[t-15], 7) ^ r(w[t-15], 18) ^ (w[t-15] >>> 3);
+      const s1 = r(w[t-2], 17) ^ r(w[t-2], 19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) | 0;
+    }
+    let [a, bb, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      const S1 = r(e, 6) ^ r(e, 11) ^ r(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA_K[t] + w[t]) | 0;
+      const S0 = r(a, 2) ^ r(a, 13) ^ r(a, 22);
+      const maj = (a & bb) ^ (a & c) ^ (bb & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const sha256 = (s) => "0x" + sha256hex(s);
+
+function newId(prefix) {
+  let u;
+  try { u = crypto.randomUUID(); } catch { u = Math.random().toString(16).slice(2) + Date.now().toString(16); }
+  return `${prefix}_${u.replace(/-/g, "").slice(0, 8)}`;
+}
+
+/* ---------------- GBM (server/ml/gbm.ts) ---------------- */
+const FEATURE_KEYS = ["txn_consistency","account_age_months","delinquency_count","income_band_num","kyc_doc_score","volatility"];
+const DRIVER_LABELS = ["Transaction Consistency","Account Age","Delinquency","Income Band","KYC Document Strength","Behavior Stability"];
+
+function featuresToVector(f) {
+  return [f.txn_consistency, f.account_age_months, f.delinquency_count,
+    f.income_band === "high" ? 2 : f.income_band === "mid" ? 1 : 0, f.kyc_doc_score, f.volatility];
+}
+function predictTrees(x, m) {
+  let y = m.base_score;
+  for (const t of m.trees) y += m.learning_rate * (x[t.feature] <= t.threshold ? t.left : t.right);
+  return y;
+}
+function fitStump(X, res) {
+  let best = { feature: 0, threshold: 0, left: 0, right: 0 }, bestLoss = Infinity;
+  for (let f = 0; f < FEATURE_KEYS.length; f++) {
+    const values = [...new Set(X.map((row) => row[f]))].sort((a, b) => a - b);
+    const thresholds = values.length <= 1 ? [values[0] ?? 0] : values.slice(0, -1).map((v, i) => (v + values[i + 1]) / 2);
+    for (const thr of thresholds) {
+      let ls = 0, ln = 0, rs = 0, rn = 0;
+      for (let i = 0; i < X.length; i++) { if (X[i][f] <= thr) { ls += res[i]; ln++; } else { rs += res[i]; rn++; } }
+      if (!ln || !rn) continue;
+      const left = ls / ln, right = rs / rn;
+      let loss = 0;
+      for (let i = 0; i < X.length; i++) { const e = res[i] - (X[i][f] <= thr ? left : right); loss += e * e; }
+      if (loss < bestLoss) { bestLoss = loss; best = { feature: f, threshold: thr, left, right }; }
+    }
+  }
+  return best;
+}
+function syntheticLabel(f) {
+  const txn = f.txn_consistency;
+  const age = Math.min(f.account_age_months / 60, 1) * 100;
+  const delinq = Math.max(0, 100 - f.delinquency_count * 18);
+  const kyc = f.kyc_doc_score;
+  const vol = Math.max(0, 100 - f.volatility);
+  const income = f.income_band === "high" ? 25 : f.income_band === "mid" ? 10 : 0;
+  const weighted = txn * 0.28 + age * 0.18 + delinq * 0.22 + kyc * 0.18 + vol * 0.14 + income;
+  const noise = ((txn * 7 + kyc * 3) % 17) - 8;
+  return Math.round(Math.max(300, Math.min(850, 300 + weighted * 5.5 + noise)));
+}
+function makeTrainingSet(n) {
+  const X = [], y = [];
+  for (let i = 0; i < n; i++) {
+    const f = {
+      txn_consistency: 20 + (i * 13) % 80, account_age_months: 3 + (i * 5) % 84,
+      delinquency_count: i % 6 === 0 ? 3 : i % 4 === 0 ? 1 : 0,
+      income_band: i % 3 === 0 ? "high" : i % 3 === 1 ? "mid" : "low",
+      kyc_doc_score: 35 + (i * 11) % 65, volatility: 10 + (i * 17) % 75,
+    };
+    X.push(featuresToVector(f)); y.push(syntheticLabel(f));
+  }
+  return { X, y };
+}
+function trainGbm(n_estimators = 40, learning_rate = 0.08) {
+  const { X, y } = makeTrainingSet(900);
+  const base_score = y.reduce((a, b) => a + b, 0) / y.length;
+  const pred = X.map(() => base_score);
+  const trees = [], importance = FEATURE_KEYS.map(() => 0);
+  for (let t = 0; t < n_estimators; t++) {
+    const res = y.map((yi, i) => yi - pred[i]);
+    const s = fitStump(X, res);
+    trees.push(s);
+    importance[s.feature] += Math.abs(s.left - s.right);
+    for (let i = 0; i < X.length; i++) pred[i] += learning_rate * (X[i][s.feature] <= s.threshold ? s.left : s.right);
+  }
+  const rmse = Math.sqrt(pred.reduce((acc, p, i) => acc + (p - y[i]) ** 2, 0) / y.length);
+  const impSum = importance.reduce((a, b) => a + b, 0) || 1;
+  const draft = {
+    version: "gbm-v1.0.0", trained_at: new Date().toISOString(), n_estimators, learning_rate, base_score, trees,
+    feature_names: [...FEATURE_KEYS], feature_importance: importance.map((v) => Number((v / impSum).toFixed(4))),
+    train_rows: X.length, train_rmse: Number(rmse.toFixed(2)), algorithm: "gradient_boosted_stumps",
+    note: "Gradient-boosted regression stumps trained on synthetic labeled credit outcomes.",
+  };
+  const model_hash = "0x" + sha256hex(JSON.stringify({ trees, base_score, learning_rate, version: draft.version })).slice(0, 40);
+  return { ...draft, model_hash };
+}
+function scoreWithGbm(features, model) {
+  const raw = predictTrees(featuresToVector(features), model);
+  const risk_score = Math.round(Math.max(300, Math.min(850, raw)));
+  const drivers = model.feature_names.map((name, i) => {
+    const normalized =
+      name === "delinquency_count" || name === "volatility"
+        ? Math.max(0, 100 - (name === "volatility" ? features.volatility : features.delinquency_count * 18))
+        : name === "account_age_months" ? Math.min(100, (features.account_age_months / 60) * 100)
+        : name === "income_band_num" ? (features.income_band === "high" ? 90 : features.income_band === "mid" ? 60 : 30)
+        : name === "txn_consistency" ? features.txn_consistency : features.kyc_doc_score;
+    return { name: DRIVER_LABELS[i], score: Math.round(normalized), impact: Math.round(model.feature_importance[i] * 100) };
+  }).sort((a, b) => b.impact - a.impact);
+  const eligibility = risk_score >= 720 ? "High" : risk_score >= 580 ? "Medium" : "Low";
+  return { risk_score, eligibility, top_driver: drivers[0].name, drivers, model_version: model.version, model_hash: model.model_hash };
+}
+function aggregateModels(global, locals, versionBump) {
+  const n = locals.length || 1;
+  const trees = global.trees.map((t, i) => {
+    const parts = locals.map((m) => m.trees[i] || t);
+    return { feature: t.feature,
+      threshold: parts.reduce((s, p) => s + p.threshold, 0) / parts.length,
+      left: parts.reduce((s, p) => s + p.left, 0) / parts.length,
+      right: parts.reduce((s, p) => s + p.right, 0) / parts.length };
+  });
+  const base_score = locals.reduce((s, m) => s + m.base_score, 0) / n;
+  const feature_importance = global.feature_importance.map((_, i) => Number((locals.reduce((s, m) => s + m.feature_importance[i], 0) / n).toFixed(4)));
+  const draft = { ...global, version: versionBump, trained_at: new Date().toISOString(), trees, base_score, feature_importance,
+    note: "Federated aggregation (FedAvg on stump parameters) — raw customer rows never left institutions." };
+  const model_hash = "0x" + sha256hex(JSON.stringify({ trees, base_score, version: versionBump })).slice(0, 40);
+  return { ...draft, model_hash };
+}
+function trainLocalFromPartition(global, bankSeed, rows = 200) {
+  const X = [], y = [];
+  for (let i = 0; i < rows; i++) {
+    const k = bankSeed * 1000 + i;
+    const f = {
+      txn_consistency: 15 + (k * 17) % 85, account_age_months: 2 + (k * 7) % 90,
+      delinquency_count: k % 5 === 0 ? 2 : k % 3 === 0 ? 1 : 0,
+      income_band: k % 3 === 0 ? "high" : k % 3 === 1 ? "mid" : "low",
+      kyc_doc_score: 30 + (k * 9) % 70, volatility: 8 + (k * 19) % 80,
+    };
+    X.push(featuresToVector(f)); y.push(syntheticLabel(f));
+  }
+  const lr = global.learning_rate;
+  const pred = X.map((x) => predictTrees(x, global));
+  const trees = [...global.trees];
+  const importance = global.feature_importance.map((v) => v * 100);
+  for (let t = 0; t < 8; t++) {
+    const res = y.map((yi, i) => yi - pred[i]);
+    const s = fitStump(X, res);
+    trees.push(s);
+    importance[s.feature] += Math.abs(s.left - s.right);
+    for (let i = 0; i < X.length; i++) pred[i] += lr * (X[i][s.feature] <= s.threshold ? s.left : s.right);
+  }
+  const trimmed = trees.slice(0, global.trees.length).map((t, i) => (i < global.trees.length - 8 ? global.trees[i] : trees[i] || t));
+  const impSum = importance.reduce((a, b) => a + b, 0) || 1;
+  const draft = { ...global, trees: trimmed, base_score: pred.reduce((a, b) => a + b, 0) / pred.length,
+    feature_importance: importance.map((v) => Number((v / impSum).toFixed(4))), trained_at: new Date().toISOString(),
+    train_rows: rows, note: `Local update for institution seed=${bankSeed}` };
+  const model_hash = "0x" + sha256hex(JSON.stringify({ trees: trimmed, bankSeed })).slice(0, 40);
+  return { ...draft, model_hash };
+}
+
+/* ---------------- Seed data (server/seed.ts) ---------------- */
+const SEED = [
+  { id: "hash_abc123", display_name: "Maya Chen", email: "maya.chen@example.com", segment: "Retail SMB", kyc_status: "Verified", country: "SG",
+    features: { txn_consistency: 88, account_age_months: 42, delinquency_count: 0, income_band: "high", kyc_doc_score: 92, volatility: 18 },
+    created_at: "2023-05-12T08:00:00Z", prior_decision: { decision: "approve", reason: "Strong consistency and clean delinquency.", days_ago: 16 } },
+  { id: "hash_omar77", display_name: "Omar Haddad", email: "omar.haddad@example.com", segment: "Retail Banking", kyc_status: "Verified", country: "AE",
+    features: { txn_consistency: 61, account_age_months: 18, delinquency_count: 1, income_band: "mid", kyc_doc_score: 78, volatility: 40 },
+    created_at: "2024-01-20T10:00:00Z", prior_decision: { decision: "manual_review", reason: "Borderline volatility spike.", days_ago: 5 } },
+  { id: "hash_priya09", display_name: "Priya Nair", email: "priya.nair@example.com", segment: "SME Banking", kyc_status: "Pending", country: "IN",
+    features: { txn_consistency: 35, account_age_months: 6, delinquency_count: 3, income_band: "low", kyc_doc_score: 55, volatility: 72 },
+    created_at: "2025-06-01T12:00:00Z" },
+  { id: "hash_james44", display_name: "James Okonkwo", email: "james.ok@example.com", segment: "Wealth", kyc_status: "Verified", country: "NG",
+    features: { txn_consistency: 79, account_age_months: 60, delinquency_count: 0, income_band: "high", kyc_doc_score: 95, volatility: 22 },
+    created_at: "2022-11-03T09:00:00Z", prior_decision: { decision: "approve", reason: "Long tenure, high income band.", days_ago: 40 } },
+  { id: "hash_sofia21", display_name: "Sofia Alvarez", email: "sofia.alvarez@example.com", segment: "Retail Banking", kyc_status: "Failed", country: "MX",
+    features: { txn_consistency: 48, account_age_months: 9, delinquency_count: 2, income_band: "mid", kyc_doc_score: 40, volatility: 55 },
+    created_at: "2025-03-14T15:00:00Z" },
+];
+const EXTRA_NAMES = [
+  ["Liam Brooks","Retail Banking","US"],["Aisha Rahman","SME Banking","BD"],["Kenji Sato","Wealth","JP"],["Elena Rossi","Retail SMB","IT"],
+  ["Noah Müller","Retail Banking","DE"],["Fatima Zahra","SME Banking","MA"],["Carlos Mendes","Retail Banking","BR"],["Ingrid Berg","Wealth","SE"],
+  ["Wei Lin","Retail SMB","TW"],["Amara Diallo","SME Banking","SN"],["Tomáš Novák","Retail Banking","CZ"],["Yuki Tanaka","Retail SMB","JP"],
+  ["Hassan Ali","SME Banking","PK"],["Chloe Dubois","Wealth","FR"],["Mateo Silva","Retail Banking","CL"],["Nora Lindqvist","Retail SMB","NO"],
+  ["Raj Patel","SME Banking","IN"],["Emma Walsh","Retail Banking","IE"],["Diego Torres","Retail SMB","ES"],["Hana Kim","Wealth","KR"],
+  ["Lucas Ferreira","SME Banking","PT"],["Mia Andersson","Retail Banking","SE"],["Omar Farouk","Retail SMB","EG"],["Isabella Conti","Wealth","IT"],
+  ["Ethan Park","Retail Banking","US"],["Zara Ahmed","SME Banking","UK"],["Felix Braun","Retail SMB","AT"],["Leila Hassan","Retail Banking","JO"],
+  ["Hugo Martins","SME Banking","BR"],["Ava Thompson","Wealth","CA"],["Ravi Krishnan","Retail Banking","IN"],["Nina Petrova","Retail SMB","BG"],
+  ["Samir Khan","SME Banking","AE"],["Grace Lee","Retail Banking","SG"],["Oliver Wright","Wealth","AU"],["Camila Rocha","Retail SMB","BR"],
+  ["Youssef Benali","SME Banking","TN"],["Hannah Keller","Retail Banking","CH"],["Arjun Mehta","Retail SMB","IN"],["Lucia Bianchi","Wealth","IT"],
+  ["Daniel Costa","SME Banking","PT"],["Marta Kowalski","Retail Banking","PL"],["Ibrahim Yusuf","Retail SMB","KE"],["Sophie Martin","Wealth","FR"],
+  ["Andre Silva","SME Banking","BR"],
+];
+function extraCustomers() {
+  const kycStatuses = ["Verified","Verified","Pending","Verified","Failed"];
+  return EXTRA_NAMES.map(([name, segment, country], i) => ({
+    id: `hash_c${String(i + 1).padStart(3, "0")}`, display_name: name,
+    email: `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com`, segment,
+    kyc_status: kycStatuses[i % kycStatuses.length], country,
+    features: {
+      txn_consistency: 30 + ((i * 17) % 70), account_age_months: 4 + ((i * 5) % 72),
+      delinquency_count: i % 5 === 0 ? 3 : i % 3 === 0 ? 1 : 0,
+      income_band: i % 3 === 0 ? "high" : i % 3 === 1 ? "mid" : "low",
+      kyc_doc_score: 45 + ((i * 11) % 55), volatility: 15 + ((i * 13) % 70),
+    },
+    created_at: new Date(Date.UTC(2022, 0, 1 + i)).toISOString(),
+  }));
+}
+
+/* ---------------- "Database" + ledger (server/db.ts, ledger.ts) ---------------- */
+const STORE_KEY = "kyc-standalone-db-v1";
+const ROLE_KEY = "kyc-demo-role";
+const GENESIS_PREV = "0x" + "0".repeat(64);
+let db = null;
+
+function blockHashOf(b) {
+  return sha256(`${b.height}|${b.prev_hash}|${b.payload_type}|${b.payload_json}|${b.audit_hash}|${b.created_at}`);
+}
+function appendBlock({ payload_type, payload, audit_hash }) {
+  const tip = db.ledger[db.ledger.length - 1];
+  const height = tip ? tip.height + 1 : 0;
+  const prev_hash = tip ? tip.block_hash : GENESIS_PREV;
+  const created_at = new Date().toISOString();
+  const payload_json = JSON.stringify(payload);
+  const b = { height, prev_hash, payload_type, payload_json, audit_hash, created_at };
+  b.block_hash = blockHashOf(b);
+  db.ledger.push(b);
+  return b;
+}
+function verifyChainIntegrity() {
+  const tip_height = db.ledger.length ? db.ledger[db.ledger.length - 1].height : -1;
+  let prev = GENESIS_PREV;
+  for (const b of db.ledger) {
+    if (b.prev_hash !== prev || blockHashOf(b) !== b.block_hash) return { ok: false, broken_at: b.height, tip_height };
+    prev = b.block_hash;
+  }
+  return { ok: true, broken_at: null, tip_height };
+}
+function lookupCustomerAttestation(customerId) {
+  for (let i = db.ledger.length - 1; i >= 0; i--) {
+    const b = db.ledger[i];
+    if (b.payload_type === "kyc_attestation" && b.payload_json.includes(`"customer_id":"${customerId}"`)) return b;
+  }
+  return undefined;
+}
+function verifyAuditHash(auditHash) {
+  let block;
+  for (let i = db.ledger.length - 1; i >= 0; i--) if (db.ledger[i].audit_hash === auditHash) { block = db.ledger[i]; break; }
+  if (!block) return { valid: false, reason: "Audit hash not found on ledger", block: null, chain_ok: false };
+  const chain = verifyChainIntegrity();
+  const block_ok = blockHashOf(block) === block.block_hash;
+  return {
+    valid: chain.ok && block_ok,
+    reason: !chain.ok ? `Chain integrity failed at height ${chain.broken_at}` : !block_ok ? "Block hash mismatch" : "Attestation verified on local permissioned ledger",
+    block: { height: block.height, block_hash: block.block_hash, prev_hash: block.prev_hash, payload_type: block.payload_type,
+      payload: JSON.parse(block.payload_json), audit_hash: block.audit_hash, created_at: block.created_at },
+    chain_ok: chain.ok, tip_height: chain.tip_height,
+  };
+}
+function ledgerStats() {
+  return {
+    total_blocks: db.ledger.length,
+    kyc_attestations: db.ledger.filter((b) => b.payload_type === "kyc_attestation").length,
+    model_commits: db.ledger.filter((b) => b.payload_type === "model_registry" || b.payload_type === "fl_model").length,
+  };
+}
+function buildAuditHash(customerId, riskScore, modelVersion, timestamp) {
+  return "0x" + sha256hex(`${customerId}|${riskScore}|${modelVersion}|${timestamp}`).slice(0, 40);
+}
+const computeScore = (features) => scoreWithGbm(features, db.model);
+
+function seedDatabase() {
+  for (const c of [...SEED, ...extraCustomers()]) {
+    const { prior_decision, ...cust } = c;
+    db.customers.push(cust);
+    const scored = computeScore(c.features);
+    const scoreId = newId("score");
+    const scoredAt = new Date(Date.now() - 864e5 * (3 + (c.id.length % 10))).toISOString();
+    const latency = 180 + (c.id.charCodeAt(5) % 220);
+    db.risk_scores.push({ id: scoreId, customer_id: c.id, risk_score: scored.risk_score, eligibility: scored.eligibility,
+      top_driver: scored.top_driver, drivers: scored.drivers, model_version: scored.model_version, latency_ms: latency, created_at: scoredAt });
+    const auditHash = buildAuditHash(c.id, scored.risk_score, scored.model_version, scoredAt);
+    const block = appendBlock({ payload_type: "kyc_attestation", audit_hash: auditHash,
+      payload: { customer_id: c.id, score_id: scoreId, risk_score: scored.risk_score, model_version: scored.model_version, model_hash: scored.model_hash } });
+    db.attestations.push({ id: newId("att"), customer_id: c.id, score_id: scoreId, audit_hash: auditHash,
+      layer_trace: [
+        { layer: 1, name: "Ledger lookup", detail: "Seed attestation" },
+        { layer: 2, name: "GBM scoring", detail: scored.model_version },
+        { layer: 3, name: "Ledger commit", detail: `height ${block.height}` },
+      ], ledger_height: block.height, ledger_block_hash: block.block_hash, created_at: scoredAt });
+    if (prior_decision) {
+      db.decisions.push({ id: newId("dec"), customer_id: c.id, score_id: scoreId, decision: prior_decision.decision,
+        reason: prior_decision.reason, actor_role: "analyst", created_at: new Date(Date.now() - prior_decision.days_ago * 864e5).toISOString() });
+    }
+  }
+}
+function initDb() {
+  db = { customers: [], risk_scores: [], attestations: [], decisions: [], ledger: [], fl_rounds: [], model: trainGbm() };
+  appendBlock({ payload_type: "genesis", audit_hash: sha256("genesis|kyc-permissioned-sim"),
+    payload: { network: "kyc-permissioned-sim", note: "Local append-only ledger for portfolio demo (not a public chain)." } });
+  const m = db.model;
+  appendBlock({ payload_type: "model_registry", audit_hash: sha256(`model|${m.version}|${m.model_hash}`),
+    payload: { model_version: m.version, model_hash: m.model_hash, algorithm: m.algorithm, train_rows: m.train_rows, train_rmse: m.train_rmse } });
+  seedDatabase();
+  persist();
+}
+function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch { /* storage unavailable: in-memory only */ } }
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) { const parsed = JSON.parse(raw); if (parsed && parsed.ledger && parsed.model && parsed.customers) { db = parsed; return; } }
+  } catch { /* ignore */ }
+  initDb();
+}
+
+/* ---------------- Federated learning (server/fl.ts) ---------------- */
+const INSTITUTIONS = [
+  { id: "bank_a", name: "Northwind Bank", rows: 220 },
+  { id: "bank_b", name: "Cedar Credit Union", rows: 180 },
+  { id: "bank_c", name: "Harbor Lending", rows: 200 },
+];
+function runFederatedRound() {
+  const global = db.model;
+  const round_number = db.fl_rounds.length + 1;
+  const id = `fl_round_${round_number}`;
+  const created_at = new Date().toISOString();
+  const clientUpdates = INSTITUTIONS.map((inst, idx) => {
+    const local = trainLocalFromPartition(global, idx + 1, inst.rows);
+    return { institution_id: inst.id, institution_name: inst.name, rows_trained: inst.rows, local_model_hash: local.model_hash,
+      shared: "gradients_only", raw_data_exported: false, model: local };
+  });
+  const aggregated = aggregateModels(global, clientUpdates.map((c) => c.model), `gbm-v1.0.${round_number}-fl`);
+  db.model = aggregated;
+  const audit_hash = sha256(`fl_model|${aggregated.version}|${aggregated.model_hash}|${created_at}`);
+  const block = appendBlock({ payload_type: "fl_model", audit_hash, payload: {
+    round_number, model_version: aggregated.version, model_hash: aggregated.model_hash,
+    institutions: INSTITUTIONS.map((i) => i.id), privacy: "raw customer rows never left institutional partitions" } });
+  const clients = clientUpdates.map(({ model: _m, ...rest }) => rest);
+  db.fl_rounds.push({ id, round_number, status: "completed", global_model_version_before: global.version,
+    global_model_version_after: aggregated.version, global_model_hash_before: global.model_hash,
+    global_model_hash_after: aggregated.model_hash, clients, ledger_block_height: block.height, created_at, completed_at: new Date().toISOString() });
+  persist();
+  return { id, round_number, status: "completed", before: { version: global.version, model_hash: global.model_hash },
+    after: { version: aggregated.version, model_hash: aggregated.model_hash }, clients,
+    ledger: { height: block.height, block_hash: block.block_hash, audit_hash: block.audit_hash },
+    privacy_guarantee: "Only model parameter updates were aggregated; raw KYC/credit rows stayed local." };
+}
+
+/* ---------------- In-page API (server/index.ts) ---------------- */
+const byNewest = (a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
+const latestScore = (cid) => db.risk_scores.filter((s) => s.customer_id === cid).sort(byNewest)[0];
+const latestDecision = (cid) => db.decisions.filter((d) => d.customer_id === cid).sort(byNewest)[0];
+const ok = (body, status = 200) => ({ status, body });
+const fail = (status, body) => ({ status, body });
+
+const routes = [
+  ["GET", /^\/api\/health$/, () => ok({ ok: true, service: "kyc-demo-api", model_version: db.model.version, model_hash: db.model.model_hash, ledger: verifyChainIntegrity() })],
+  ["GET", /^\/api\/metrics$/, () => {
+    const checks = db.risk_scores.length;
+    const latency = checks ? db.risk_scores.reduce((s, r) => s + r.latency_ms, 0) / checks : 0;
+    const attested = db.attestations.length;
+    const approved = db.decisions.filter((d) => d.decision === "approve").length;
+    const ls = ledgerStats();
+    return ok({ checks, p50_latency_ms: Math.round(latency), audit_coverage_pct: checks > 0 ? Math.round((attested / checks) * 100) : 100,
+      approval_rate_pct: db.decisions.length ? Math.round((approved / db.decisions.length) * 100) : 0,
+      model_version: db.model.version, model_hash: db.model.model_hash, ledger_blocks: ls.total_blocks, ledger_attestations: ls.kyc_attestations,
+      note: "Synthetic demo: GBM + local append-only ledger + optional FL rounds." });
+  }],
+  ["GET", /^\/api\/model$/, () => {
+    const m = db.model;
+    return ok({ version: m.version, model_hash: m.model_hash, algorithm: m.algorithm, trained_at: m.trained_at, train_rows: m.train_rows,
+      train_rmse: m.train_rmse, feature_names: m.feature_names, feature_importance: m.feature_importance, n_estimators: m.n_estimators, note: m.note });
+  }],
+  ["GET", /^\/api\/ledger$/, (_m, q) => {
+    const limit = Math.min(Number(q.get("limit") || 50), 200);
+    return ok({ chain: verifyChainIntegrity(), stats: ledgerStats(),
+      blocks: db.ledger.slice().reverse().slice(0, limit).map((b) => ({ ...b, payload: JSON.parse(b.payload_json) })) });
+  }],
+  ["GET", /^\/api\/ledger\/verify\/([^/]+)$/, (m) => ok(verifyAuditHash(decodeURIComponent(m[1])))],
+  ["GET", /^\/api\/customers$/, (_m, q) => {
+    const qq = String(q.get("q") || "").toLowerCase(), elig = q.get("eligibility") || "", kyc = q.get("kyc_status") || "";
+    const rows = db.customers.slice().sort((a, b) => (a.display_name < b.display_name ? -1 : a.display_name > b.display_name ? 1 : 0)).map((c) => {
+      const s = latestScore(c.id), d = latestDecision(c.id);
+      return { id: c.id, display_name: c.display_name, email: c.email, segment: c.segment, kyc_status: c.kyc_status, country: c.country, created_at: c.created_at,
+        latest_score: s ? { id: s.id, risk_score: s.risk_score, eligibility: s.eligibility, top_driver: s.top_driver, model_version: s.model_version, created_at: s.created_at } : null,
+        last_decision: d ? { decision: d.decision, created_at: d.created_at } : null };
+    }).filter((r) => {
+      if (qq && !`${r.display_name} ${r.email} ${r.id}`.toLowerCase().includes(qq)) return false;
+      if (elig && r.latest_score?.eligibility !== elig) return false;
+      if (kyc && r.kyc_status !== kyc) return false;
+      return true;
+    });
+    return ok({ customers: rows });
+  }],
+  ["GET", /^\/api\/customers\/([^/]+)$/, (m) => {
+    const id = decodeURIComponent(m[1]);
+    const customer = db.customers.find((c) => c.id === id);
+    if (!customer) return fail(404, { error: "Customer not found" });
+    const score = latestScore(id);
+    const attestation = score ? db.attestations.filter((a) => a.score_id === score.id).sort(byNewest)[0] : undefined;
+    return ok({ customer: { ...customer }, latest_score: score ? { ...score } : null, attestation: attestation ? { ...attestation } : null,
+      ledger_verification: attestation?.audit_hash != null ? verifyAuditHash(attestation.audit_hash) : null,
+      decisions: db.decisions.filter((d) => d.customer_id === id).sort(byNewest) });
+  }],
+  ["POST", /^\/api\/v1\/kyc\/risk-score$/, (_m, _q, body) => {
+    const errs = {};
+    if (!body || typeof body !== "object" || Array.isArray(body)) errs.formErrors = ["Expected object"];
+    else {
+      if (typeof body.customer_id !== "string" || body.customer_id.length < 1) errs.customer_id = ["customer_id must be a non-empty string"];
+      if (body.data_points !== undefined && (!Array.isArray(body.data_points) || body.data_points.some((x) => typeof x !== "string"))) errs.data_points = ["data_points must be an array of strings"];
+    }
+    if (Object.keys(errs).length) return fail(400, { error: "Invalid body", details: { fieldErrors: errs } });
+    const { customer_id, data_points } = body;
+    const customer = db.customers.find((c) => c.id === customer_id);
+    if (!customer) return fail(404, { error: `Unknown customer_id: ${customer_id}` });
+    const started = performance.now();
+    const prior = lookupCustomerAttestation(customer_id);
+    const layer1Detail = prior ? `Oracle found prior attestation at ledger height ${prior.height} (${prior.block_hash.slice(0, 18)}…)`
+      : `Oracle: no prior attestation for ${customer_id}; first commit will establish provenance`;
+    const scored = computeScore(customer.features);
+    const layer2Detail = `GBM ${scored.model_version} (hash ${scored.model_hash.slice(0, 14)}…) scored ${scored.risk_score}; top driver ${scored.top_driver}`;
+    const timestamp = new Date().toISOString();
+    const latency_ms = Math.max(120, Math.round(performance.now() - started) + 60 + Math.floor(Math.random() * 100));
+    const scoreId = newId("score");
+    const audit_hash = buildAuditHash(customer_id, scored.risk_score, scored.model_version, timestamp);
+    const dp = data_points || ["transaction_history", "kyc_profile"];
+    const block = appendBlock({ payload_type: "kyc_attestation", audit_hash, payload: { customer_id, score_id: scoreId, risk_score: scored.risk_score,
+      eligibility: scored.eligibility, model_version: scored.model_version, model_hash: scored.model_hash, data_points: dp } });
+    const layer3Detail = `Committed attestation at height ${block.height}; block ${block.block_hash.slice(0, 18)}…`;
+    const pipeline = [
+      { layer: 1, name: "Data Layer — Ledger Lookup", status: "done", detail: layer1Detail },
+      { layer: 2, name: "Computation Layer — GBM Scoring", status: "done", detail: layer2Detail },
+      { layer: 3, name: "Consumption Layer — Ledger Commit + API", status: "done", detail: layer3Detail },
+    ];
+    db.risk_scores.push({ id: scoreId, customer_id, risk_score: scored.risk_score, eligibility: scored.eligibility, top_driver: scored.top_driver,
+      drivers: scored.drivers, model_version: scored.model_version, latency_ms, created_at: timestamp });
+    db.attestations.push({ id: newId("att"), customer_id, score_id: scoreId, audit_hash, layer_trace: pipeline, ledger_height: block.height,
+      ledger_block_hash: block.block_hash, created_at: timestamp });
+    persist();
+    return ok({ risk_score: scored.risk_score, eligibility: scored.eligibility, top_driver: scored.top_driver, drivers: scored.drivers, audit_hash,
+      model_version: scored.model_version, model_hash: scored.model_hash, timestamp, latency_ms, score_id: scoreId, customer_id, data_points: dp, pipeline,
+      ledger: { height: block.height, block_hash: block.block_hash, prev_hash: block.prev_hash, network: "kyc-permissioned-sim" },
+      layer1_prior: prior ? { height: prior.height, block_hash: prior.block_hash, audit_hash: prior.audit_hash } : null,
+      disclaimer: "Hybrid demo: off-chain GBM + local append-only permissioned ledger (not a public L1). Synthetic customers." });
+  }],
+  ["POST", /^\/api\/customers\/([^/]+)\/decisions$/, (m, _q, body) => {
+    const id = decodeURIComponent(m[1]);
+    const b = body && typeof body === "object" ? body : {};
+    const actor_role = b.actor_role === undefined ? "analyst" : b.actor_role;
+    const errs = {};
+    if (!["approve", "reject", "manual_review"].includes(b.decision)) errs.decision = ["decision must be approve | reject | manual_review"];
+    if (typeof b.reason !== "string" || b.reason.length < 3 || b.reason.length > 500) errs.reason = ["reason must be 3–500 characters"];
+    if (!["analyst", "engineer", "viewer"].includes(actor_role)) errs.actor_role = ["actor_role must be analyst | engineer | viewer"];
+    if (b.score_id !== undefined && typeof b.score_id !== "string") errs.score_id = ["score_id must be a string"];
+    if (Object.keys(errs).length) return fail(400, { error: "Invalid body", details: { fieldErrors: errs } });
+    if (!db.customers.find((c) => c.id === id)) return fail(404, { error: "Customer not found" });
+    const scoreId = b.score_id || latestScore(id)?.id || null;
+    const rec = { id: newId("dec"), customer_id: id, score_id: scoreId, decision: b.decision, reason: b.reason, actor_role, created_at: new Date().toISOString() };
+    db.decisions.push(rec);
+    persist();
+    return ok(rec, 201);
+  }],
+  ["GET", /^\/api\/audit$/, () => {
+    const name = (cid) => db.customers.find((c) => c.id === cid)?.display_name;
+    const attestations = db.attestations.slice().sort(byNewest).slice(0, 100).map((a) => {
+      const s = db.risk_scores.find((r) => r.id === a.score_id) || {};
+      return { ...a, display_name: name(a.customer_id), risk_score: s.risk_score, eligibility: s.eligibility };
+    });
+    const decisions = db.decisions.slice().sort(byNewest).slice(0, 100).map((d) => ({ ...d, display_name: name(d.customer_id) }));
+    return ok({ attestations, decisions, ledger: ledgerStats() });
+  }],
+  ["GET", /^\/api\/fl\/institutions$/, () => ok({ institutions: INSTITUTIONS })],
+  ["GET", /^\/api\/fl\/rounds$/, () => ok({ rounds: db.fl_rounds.slice().sort((a, b) => b.round_number - a.round_number), institutions: INSTITUTIONS })],
+  ["POST", /^\/api\/fl\/rounds$/, () => ok(runFederatedRound(), 201)],
+  ["POST", /^\/api\/demo\/reset$/, () => { initDb(); return ok({ ok: true, message: "Demo data re-seeded (customers, ledger genesis, GBM registry).", model_version: db.model.version }); }],
+];
+
+const api = {
+  handle(method, url, body) {
+    const u = new URL(url, "http://local");
+    let methodMatched = false;
+    for (const [m, re, fn] of routes) {
+      const match = u.pathname.match(re);
+      if (!match) continue;
+      if (m !== method.toUpperCase()) { methodMatched = true; continue; }
+      try { return fn(match, u.searchParams, body); }
+      catch (e) { return fail(500, { error: String(e && e.message || e) }); }
+    }
+    return fail(methodMatched ? 405 : 404, { error: methodMatched ? `Method ${method} not allowed` : `Cannot ${method.toUpperCase()} ${u.pathname}` });
+  },
+  call(method, url, body) {
+    const r = this.handle(method, url, body);
+    if (r.status >= 400) throw new Error(r.body.error || `Request failed (${r.status})`);
+    return r.body;
+  },
+};
+
+/* ---------------- UI helpers ---------------- */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (s) => { try { return new Date(s).toLocaleString(); } catch { return s; } };
+const humanDecision = (d) => String(d || "").replace("_", " ");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ICONS = {
+  shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  shieldSm: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  reset: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+  arrow: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+  code: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>',
+  help: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+  users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  box: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+  network: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>',
+  check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  circle: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a9b4c4" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>',
+  spinner: '<svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>',
+};
+const icon = (n) => ICONS[n] || "";
+document.querySelectorAll("[data-icon]").forEach((el) => { el.outerHTML = icon(el.dataset.icon); });
+
+function toast(msg, err = false) {
+  const el = document.createElement("div");
+  el.className = "toast" + (err ? " err" : "");
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = "0"; setTimeout(() => el.remove(), 300); }, 3200);
+}
+
+/* ---------------- Role ---------------- */
+let role = "viewer";
+try { role = localStorage.getItem(ROLE_KEY) || "viewer"; } catch { /* ignore */ }
+function setRole(next) {
+  role = next;
+  try { localStorage.setItem(ROLE_KEY, next); } catch { /* ignore */ }
+  $("#role").value = next;
+}
+$("#role").value = role;
+$("#role").addEventListener("change", (e) => { setRole(e.target.value); render(); });
+$("#reset").addEventListener("click", () => {
+  const r = api.call("POST", "/api/demo/reset");
+  toast("Demo data reset");
+  if (location.hash === "#/console") render(); else location.hash = "#/console";
+  return r;
+});
+
+/* ---------------- Router ---------------- */
+function parseRoute() {
+  const h = location.hash.replace(/^#/, "") || "/";
+  const [path, qs] = h.split("?");
+  return { path, query: new URLSearchParams(qs || "") };
+}
+let cleanup = null;
+function render() {
+  if (cleanup) { cleanup(); cleanup = null; }
+  const { path, query } = parseRoute();
+  document.querySelectorAll("#nav a").forEach((a) => {
+    const r = a.dataset.route;
+    a.classList.toggle("active", r === "/" ? path === "/" : path === r || path.startsWith(r + "/"));
+  });
+  const app = $("#app");
+  let m;
+  if (path === "/") pageIndex(app);
+  else if (path === "/console") pageConsole(app);
+  else if ((m = path.match(/^\/console\/customers\/(.+)$/))) pageCustomer(app, decodeURIComponent(m[1]));
+  else if (path === "/playground") pagePlayground(app, query);
+  else if (path === "/federated") pageFederated(app);
+  else if (path === "/audit") pageAudit(app, query);
+  else pageNotFound(app, path);
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+/* ---------------- Pages ---------------- */
+function pageIndex(app) {
+  const metrics = api.call("GET", "/api/metrics");
+  const decisions = [
+    ["Dual personas in v1", "Analysts need evidence; engineers need a contract. Shipping both shows end-to-end product thinking."],
+    ["Local permissioned ledger, not public L1", "Append-only blocks with verify API demonstrate attestation UX without Fabric ops overhead."],
+    ["Trained GBM on synthetic labels", "Gradient-boosted stumps replace pure heuristics so “AI scoring” is inspectable and versioned."],
+    ["Federated rounds as a first-class surface", "Three institutional partitions + FedAvg + model hash on ledger make the privacy story demoable."],
+  ];
+  const metric = (label, value) => `<div><div class="metric-label">${icon("shieldSm")}${label}</div><div class="metric-value tnum">${esc(value)}</div></div>`;
+  const story = (ic, title, body) => `<div class="card pad-lg"><div class="primary" style="margin-bottom:12px">${icon(ic)}</div><h3 style="font-size:18px">${title}</h3><p class="small muted" style="margin:8px 0 0">${body}</p></div>`;
+  app.innerHTML = `
+  <section class="container hero">
+    <p class="eyebrow">Portfolio Case Study</p>
+    <h1>Problem to Product: <span class="gradient-text">Verifiable KYC Scoring</span></h1>
+    <p class="lead">Banks need more than risk scores — they need auditable, explainable decisions they can defend. This working demo uses synthetic data to show the product surfaces I would ship first.</p>
+    <div class="cta">
+      <a class="btn lg" href="#/console">Open Analyst Console ${icon("arrow")}</a>
+      <a class="btn lg outline" href="#/playground">${icon("code")} Open API Playground</a>
+    </div>
+    <div class="card metrics">
+      ${metric("Checks", metrics.checks.toLocaleString())}
+      ${metric("p50 latency", metrics.p50_latency_ms + "ms")}
+      ${metric("Audit coverage", metrics.audit_coverage_pct + "%")}
+      ${metric("Approval rate", metrics.approval_rate_pct + "%")}
+    </div>
+    <p class="xs muted" style="margin-top:12px">${esc(metrics.note)} · Model <span class="mono">${esc(metrics.model_version)}</span> · ${metrics.ledger_blocks} ledger blocks</p>
+  </section>
+  <section class="band">
+    <div class="container grid md-3">
+      ${story("help", "Problem", "Compliance teams rely on fragmented tools and opaque models. Scores lack explanations, lineage, and audit evidence.")}
+      ${story("users", "Users", "KYC analysts need defendable decisions; platform engineers need a verifiable score in one API call.")}
+      ${story("box", "Solution", "Three-layer product model: simulated ledger attestation → scoring → signed API/console delivery.")}
+    </div>
+  </section>
+  <section class="container section">
+    <h2 class="big">What I decided</h2>
+    <p class="muted" style="margin:8px 0 0;max-width:680px">Explicit tradeoffs a hiring manager can probe in an interview — scope as a product skill.</p>
+    <div class="grid md-2" style="margin-top:32px;gap:16px">
+      ${decisions.map(([t, w]) => `<div class="card pad"><h3>${t}</h3><p class="small muted" style="margin:8px 0 0">${w}</p></div>`).join("")}
+    </div>
+    <div class="card dashed pad" style="margin-top:24px">
+      <h3>Still out of scope (on purpose)</h3>
+      <p class="small muted" style="margin:8px 0 0">Public/mainnet chains, Hyperledger ops, production OAuth, document OCR/liveness, and cryptographic secure aggregation. This build is a hybrid AI-on-ledger portfolio demo with a real GBM artifact, append-only attestations, and runnable FL rounds.</p>
+    </div>
+    <div class="row" style="margin-top:24px">
+      <a class="btn outline" href="#/federated">Open Federated Learning</a>
+      <a class="btn outline" href="#/audit?tab=ledger">Open Ledger Explorer</a>
+    </div>
+  </section>`;
+}
+
+function eligPill(v) { return v ? `<span class="pill ${esc(v)}">${esc(v)}</span>` : "<span>—</span>"; }
+
+function pageConsole(app) {
+  const st = pageConsole.state || (pageConsole.state = { q: "", eligibility: "all", kyc: "all" });
+  app.innerHTML = `
+  <div class="container page">
+    <div class="page-head">
+      <div><h1>Review queue</h1><p class="muted" style="margin:4px 0 0">Customers awaiting risk decision</p></div>
+      <p class="small muted" id="count"></p>
+    </div>
+    <div class="row" style="margin-bottom:24px">
+      <input class="field" id="q" placeholder="Search customer, email, or id" style="flex:1 1 240px;max-width:380px" value="${esc(st.q)}" />
+      <select class="field" id="elig" style="width:160px">
+        <option value="all">All eligibility</option><option>High</option><option>Medium</option><option>Low</option>
+      </select>
+      <select class="field" id="kyc" style="width:160px">
+        <option value="all">All KYC</option><option>Verified</option><option>Pending</option><option>Failed</option>
+      </select>
+    </div>
+    <div class="grid g-side">
+      <div class="card" style="overflow:hidden" id="tbl"></div>
+      <div class="card pad fit">
+        <p class="small muted" style="margin:0">Top driver across queue</p>
+        <h3 style="margin-top:8px;font-size:18px" id="topdriver">—</h3>
+        <p class="small muted" style="margin:12px 0 0">Tip for demos: open <code class="primary">Maya Chen</code> (<code class="xs">hash_abc123</code>) or <code class="primary">Priya Nair</code> for a low-score path.</p>
+      </div>
+    </div>
+  </div>`;
+  $("#elig").value = st.eligibility; $("#kyc").value = st.kyc;
+  const refresh = () => {
+    const qs = new URLSearchParams();
+    if (st.q) qs.set("q", st.q);
+    if (st.eligibility !== "all") qs.set("eligibility", st.eligibility);
+    if (st.kyc !== "all") qs.set("kyc_status", st.kyc);
+    const { customers } = api.call("GET", "/api/customers" + (qs.toString() ? "?" + qs : ""));
+    $("#count").textContent = `${customers.length} cases`;
+    const counts = new Map();
+    for (const c of customers) { const d = c.latest_score?.top_driver; if (d) counts.set(d, (counts.get(d) || 0) + 1); }
+    $("#topdriver").textContent = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+    $("#tbl").innerHTML = customers.length === 0 ? `<p class="muted" style="padding:24px;margin:0">No customers match these filters.</p>` : `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Customer</th><th>Segment</th><th>KYC</th><th>Score</th><th>Eligibility</th><th>Last decision</th></tr></thead>
+        <tbody>${customers.map((c) => `
+          <tr class="click" data-id="${esc(c.id)}">
+            <td><a href="#/console/customers/${encodeURIComponent(c.id)}" style="display:block"><div style="font-weight:500">${esc(c.display_name)}</div><div class="xs muted">${esc(c.email)}</div></a></td>
+            <td>${esc(c.segment)}</td>
+            <td><span class="badge">${esc(c.kyc_status)}</span></td>
+            <td class="tnum">${c.latest_score?.risk_score ?? "—"}</td>
+            <td>${eligPill(c.latest_score?.eligibility)}</td>
+            <td class="cap muted">${esc(humanDecision(c.last_decision?.decision) || "—")}</td>
+          </tr>`).join("")}</tbody>
+      </table></div>`;
+  };
+  $("#q").addEventListener("input", (e) => { st.q = e.target.value; refresh(); });
+  $("#elig").addEventListener("change", (e) => { st.eligibility = e.target.value; refresh(); });
+  $("#kyc").addEventListener("change", (e) => { st.kyc = e.target.value; refresh(); });
+  $("#tbl").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && !e.target.closest("a")) location.hash = `#/console/customers/${encodeURIComponent(tr.dataset.id)}`;
+  });
+  refresh();
+}
+
+function pageCustomer(app, id) {
+  const r = api.handle("GET", `/api/customers/${encodeURIComponent(id)}`);
+  if (r.status !== 200) {
+    app.innerHTML = `<div class="container page"><p class="small muted"><a href="#/console">Console</a> / ${esc(id)}</p><p class="bad">${esc(r.body.error)}</p></div>`;
+    return;
+  }
+  const data = r.body;
+  const st = { decision: "approve", reason: "" };
+  const s = data.latest_score, a = data.attestation, v = data.ledger_verification, c = data.customer;
+  const f = c.features;
+  app.innerHTML = `
+  <div class="container page">
+    <p class="small muted" style="margin:0 0 16px"><a href="#/console">Console</a> / ${esc(c.display_name)}</p>
+    <div class="grid g-side wide">
+      <div class="stack">
+        <div class="row between" style="align-items:flex-start">
+          <div>
+            <div class="row"><h1>${esc(c.display_name)}</h1><span class="badge">${esc(c.kyc_status)}</span></div>
+            <p class="small muted" style="margin:4px 0 0">${esc(c.id)} · ${esc(c.segment)} · ${esc(c.country)}</p>
+          </div>
+          <a class="btn outline sm" href="#/playground?customer=${encodeURIComponent(c.id)}">Open in Playground</a>
+        </div>
+        <div class="card pad-lg">
+          <p class="small muted" style="margin:0">Risk score</p>
+          <div class="row" style="align-items:flex-end;gap:16px;margin-top:4px">
+            <span class="tnum" style="font-size:48px;font-weight:700;line-height:1">${s?.risk_score ?? "—"}</span>
+            <span class="muted">Eligibility: <strong style="color:var(--fg)">${esc(s?.eligibility || "—")}</strong></span>
+          </div>
+          <p class="xs muted" style="margin:12px 0 0">Scored ${s ? esc(fmtDate(s.created_at)) : "—"} · ${s ? s.latency_ms + "ms" : ""} · top driver ${esc(s?.top_driver || "—")}</p>
+        </div>
+        <div class="card pad-lg">
+          <h2>Score drivers</h2>
+          <div style="margin-top:16px">${(s?.drivers || []).map((d) => `
+            <div style="margin-bottom:16px">
+              <div class="row between small" style="margin-bottom:4px"><span>${esc(d.name)} <span class="xs muted">· impact ${d.impact}%</span></span><span class="tnum muted">${d.score}/100</span></div>
+              <div class="progress"><div style="width:${Math.max(0, Math.min(100, d.score))}%"></div></div>
+            </div>`).join("")}</div>
+        </div>
+        <div class="card pad-lg">
+          <h2>Input features (synthetic)</h2>
+          <dl class="kv">
+            <div><dt>Transaction consistency</dt><dd class="tnum">${f.txn_consistency}</dd></div>
+            <div><dt>Account age (months)</dt><dd class="tnum">${f.account_age_months}</dd></div>
+            <div><dt>Delinquency count</dt><dd class="tnum">${f.delinquency_count}</dd></div>
+            <div><dt>Income band</dt><dd class="cap">${esc(f.income_band)}</dd></div>
+            <div><dt>KYC document score</dt><dd class="tnum">${f.kyc_doc_score}</dd></div>
+            <div><dt>Volatility</dt><dd class="tnum">${f.volatility}</dd></div>
+          </dl>
+        </div>
+        <div class="card pad-lg">
+          <h2>Ledger attestation</h2>
+          <p class="mono small primary break" style="margin:8px 0 0">${esc(a?.audit_hash || "—")}</p>
+          <p class="small muted" style="margin:8px 0 0">Model ${esc(s?.model_version || "")}${a?.ledger_height != null ? ` · height ${a.ledger_height}` : ""}${a?.created_at ? ` · ${esc(fmtDate(a.created_at))}` : ""}</p>
+          ${v ? `<p class="small ${v.valid ? "good" : "bad"}" style="margin:12px 0 0">${v.valid ? "Verified on ledger: " : "Verify failed: "}${esc(v.reason)}</p>` : ""}
+          ${a ? `<a class="btn link small" style="margin-top:8px" href="#/audit?tab=ledger&verify=${encodeURIComponent(a.audit_hash)}">Inspect block in ledger explorer</a>` : ""}
+          <p class="xs muted" style="margin:12px 0 0">Local append-only permissioned ledger (portfolio sim) — not a public L1.</p>
+        </div>
+        <div class="card pad-lg">
+          <h2>Prior decisions</h2>
+          ${data.decisions.length === 0 ? `<p class="small muted" style="margin:12px 0 0">No decisions yet.</p>` : ""}
+          <ul class="plain timeline" style="margin-top:16px">${data.decisions.map((d) => `
+            <li><p class="cap" style="margin:0;font-weight:500">${esc(humanDecision(d.decision))} <span class="xs muted" style="font-weight:400;text-transform:none">· ${esc(d.actor_role)} · ${esc(fmtDate(d.created_at))}</span></p>
+            <p class="small muted" style="margin:2px 0 0">${esc(d.reason)}</p></li>`).join("")}</ul>
+        </div>
+      </div>
+      <div class="card pad fit">
+        <h2>Decision actions</h2>
+        <div style="margin-top:16px;display:grid;gap:8px" id="choices">
+          ${[["approve", "Approve"], ["reject", "Reject"], ["manual_review", "Manual review"]].map(([val, label]) =>
+            `<button type="button" class="choice${val === st.decision ? " sel" : ""}" data-v="${val}">${label}</button>`).join("")}
+        </div>
+        <label class="small muted" style="display:block;margin-top:16px">Reason *
+          <textarea class="field" id="reason" maxlength="500" rows="4" style="margin-top:8px;background:var(--bg)" placeholder="Required — recorded in the audit trail"></textarea>
+        </label>
+        <p class="xs muted" style="text-align:right;margin:4px 0 0" id="chars">0/500</p>
+        <button class="btn block" style="margin-top:12px" id="submit" disabled></button>
+      </div>
+    </div>
+  </div>`;
+  const sync = () => {
+    const btn = $("#submit");
+    btn.textContent = role === "viewer" ? "Switch to Analyst to submit" : "Submit decision";
+    btn.disabled = st.reason.trim().length < 3 || role === "viewer";
+    $("#chars").textContent = `${st.reason.length}/500`;
+  };
+  $("#choices").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    st.decision = b.dataset.v;
+    document.querySelectorAll("#choices .choice").forEach((x) => x.classList.toggle("sel", x === b));
+  });
+  $("#reason").addEventListener("input", (e) => { st.reason = e.target.value; sync(); });
+  $("#submit").addEventListener("click", () => {
+    try {
+      api.call("POST", `/api/customers/${encodeURIComponent(id)}/decisions`, {
+        decision: st.decision, reason: st.reason, actor_role: role === "viewer" ? "analyst" : role, score_id: s?.id });
+      toast("Decision recorded in audit trail");
+      render();
+    } catch (err) { toast(err.message, true); }
+  });
+  sync();
+}
+
+const DEFAULT_BODY = `{
+  "customer_id": "hash_abc123",
+  "data_points": ["transaction_history", "kyc_profile"]
+}`;
+const ENDPOINTS = [
+  ["GET", "/api/health", ""],
+  ["GET", "/api/metrics", ""],
+  ["GET", "/api/model", ""],
+  ["GET", "/api/customers?q=&eligibility=&kyc_status=", ""],
+  ["GET", "/api/customers/hash_abc123", ""],
+  ["POST", "/api/v1/kyc/risk-score", DEFAULT_BODY],
+  ["POST", "/api/customers/hash_abc123/decisions", `{\n  "decision": "manual_review",\n  "reason": "Requested via API explorer",\n  "actor_role": "engineer"\n}`],
+  ["GET", "/api/audit", ""],
+  ["GET", "/api/ledger?limit=10", ""],
+  ["GET", "/api/ledger/verify/<audit_hash>", ""],
+  ["GET", "/api/fl/institutions", ""],
+  ["GET", "/api/fl/rounds", ""],
+  ["POST", "/api/fl/rounds", ""],
+  ["POST", "/api/demo/reset", ""],
+];
+
+function pagePlayground(app, query) {
+  setRole("engineer");
+  const fromState = query.get("customer");
+  const st = { raw: fromState ? JSON.stringify({ customer_id: fromState, data_points: ["transaction_history", "kyc_profile"] }, null, 2) : DEFAULT_BODY,
+    result: null, step: 0, pending: false };
+  let alive = true;
+  cleanup = () => { alive = false; };
+  app.innerHTML = `
+  <div class="container page">
+    <h1>API Playground</h1>
+    <p class="muted" style="margin:4px 0 0">Live <code class="primary">POST /api/v1/kyc/risk-score</code> against synthetic data</p>
+    <div class="grid g-3" style="margin-top:32px">
+      <div class="card pad">
+        <p class="small" style="margin:0 0 8px;font-weight:500">Request</p>
+        <textarea class="field code" id="raw" rows="12" spellcheck="false" style="min-height:260px"></textarea>
+        <button class="btn block" style="margin-top:16px" id="run"></button>
+        <p class="xs muted" style="margin:12px 0 0">Try <code>hash_abc123</code>, <code>hash_omar77</code>, or <code>hash_priya09</code>.</p>
+      </div>
+      <div class="card pad"><p class="small" style="margin:0 0 16px;font-weight:500">Pipeline</p><ol class="plain" id="pipe"></ol></div>
+      <div class="card pad"><p class="small" style="margin:0 0 8px;font-weight:500">Response</p><div id="resp"></div></div>
+    </div>
+
+    <div class="card pad" style="margin-top:24px">
+      <div class="row between">
+        <div><h2>API explorer</h2><p class="small muted" style="margin:4px 0 0">Every route of the original Express API, served in-page. Mutations update the console, audit and ledger.</p></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <select class="field" id="preset" style="flex:1 1 260px;max-width:420px">
+          ${ENDPOINTS.map(([m, p], i) => `<option value="${i}">${m} ${esc(p)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <select class="field" id="xm" style="width:100px"><option>GET</option><option>POST</option></select>
+        <input class="field mono" id="xp" style="flex:1 1 280px" spellcheck="false" />
+        <button class="btn" id="xsend">${icon("play")} Send</button>
+      </div>
+      <div class="grid md-2" style="margin-top:12px;gap:16px">
+        <div><p class="xs muted" style="margin:0 0 6px">Body (JSON, POST only)</p><textarea class="field code" id="xb" rows="10" spellcheck="false"></textarea></div>
+        <div><p class="xs muted" style="margin:0 0 6px">Response <span id="xs"></span></p><pre class="json tall" id="xo">Send a request to see the response.</pre></div>
+      </div>
+    </div>
+  </div>`;
+  $("#raw").value = st.raw;
+  $("#raw").addEventListener("input", (e) => { st.raw = e.target.value; });
+  const labels = ["Layer 1 — Data / ledger lookup", "Layer 2 — Computation / scoring", "Layer 3 — Consumption / signed response"];
+  const draw = () => {
+    const btn = $("#run");
+    btn.disabled = st.pending;
+    btn.innerHTML = `${st.pending ? icon("spinner").replace('stroke="#3b82f6"', 'stroke="#fff"') : icon("play")} Run KYC Risk Check`;
+    $("#pipe").innerHTML = labels.map((label, i) => {
+      const n = i + 1;
+      const done = st.step > n || (st.step === 3 && !!st.result);
+      const active = st.pending && st.step === n;
+      return `<li class="step">${active ? icon("spinner") : done ? icon("check") : icon("circle")}
+        <div><p class="small" style="margin:0;font-weight:500;${active ? "color:var(--primary)" : ""}">${label}</p>
+        <p class="xs muted" style="margin:2px 0 0">${esc(st.result?.pipeline?.[i]?.detail || (active ? "In progress…" : done ? "Done" : "Pending"))}</p></div></li>`;
+    }).join("");
+    const r = st.result;
+    $("#resp").innerHTML = r ? `
+      <pre class="json">${esc(JSON.stringify({ risk_score: r.risk_score, eligibility: r.eligibility, top_driver: r.top_driver, audit_hash: r.audit_hash,
+        model_version: r.model_version, model_hash: r.model_hash, ledger: r.ledger, timestamp: r.timestamp, latency_ms: r.latency_ms }, null, 2))}</pre>
+      <p class="xs muted" style="margin:12px 0 0">${esc(r.disclaimer)}</p>
+      <div class="row" style="margin-top:8px;gap:16px">
+        <a class="btn link small" href="#/console/customers/${encodeURIComponent(r.customer_id)}">Open this customer in Console</a>
+        <a class="btn link small" href="#/audit?tab=ledger&verify=${encodeURIComponent(r.audit_hash)}">Verify audit hash</a>
+      </div>` : `<p class="small muted" style="margin:0">Run a check to see the signed JSON response.</p>`;
+  };
+  $("#run").addEventListener("click", async () => {
+    let body;
+    try { body = JSON.parse(st.raw); } catch { toast("Request body must be valid JSON", true); return; }
+    st.pending = true; st.result = null; st.step = 1; draw();
+    await wait(450); if (!alive) return;
+    st.step = 2; draw();
+    await wait(500); if (!alive) return;
+    try {
+      const res = api.call("POST", "/api/v1/kyc/risk-score", body);
+      st.step = 3; st.result = res; st.pending = false; draw();
+      toast(`Scored ${res.customer_id}: ${res.risk_score}`);
+    } catch (err) {
+      st.step = 0; st.pending = false; draw(); toast(err.message, true);
+    }
+  });
+  // explorer
+  const loadPreset = (i) => {
+    const [m, p, b] = ENDPOINTS[i];
+    let path = p;
+    if (path.includes("<audit_hash>")) path = path.replace("<audit_hash>", db.attestations[db.attestations.length - 1]?.audit_hash || "0x");
+    $("#xm").value = m; $("#xp").value = path; $("#xb").value = b;
+  };
+  $("#preset").addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  $("#xsend").addEventListener("click", () => {
+    const m = $("#xm").value, p = $("#xp").value.trim();
+    let body;
+    if (m === "POST" && $("#xb").value.trim()) {
+      try { body = JSON.parse($("#xb").value); } catch { toast("Request body must be valid JSON", true); return; }
+    }
+    const r = api.handle(m, p, body);
+    $("#xs").innerHTML = `<span class="status ${r.status < 400 ? "ok" : "fail"}">${r.status}</span>`;
+    $("#xo").textContent = JSON.stringify(r.body, null, 2);
+  });
+  loadPreset(0);
+  draw();
+}
+
+function pageFederated(app) {
+  const data = api.call("GET", "/api/fl/rounds");
+  const model = api.call("GET", "/api/model");
+  const imp = model.feature_names.map((n, i) => [DRIVER_LABELS[i], model.feature_importance[i]]).sort((a, b) => b[1] - a[1]);
+  app.innerHTML = `
+  <div class="container page">
+    <div class="page-head">
+      <div>
+        <h1 class="row" style="gap:8px"><span class="primary" style="display:inline-flex">${icon("network")}</span>Federated Learning</h1>
+        <p class="muted" style="margin:4px 0 0">Multi-institution training without sharing raw customer data — model hash sealed on the local ledger</p>
+      </div>
+      <button class="btn" id="runfl">${icon("play")} Run FL round</button>
+    </div>
+    <div class="grid md-3" style="margin-bottom:32px;gap:16px">
+      ${data.institutions.map((inst) => `<div class="card pad">
+        <p class="small muted" style="margin:0">${esc(inst.id)}</p><h3 style="margin-top:4px">${esc(inst.name)}</h3>
+        <p class="small muted" style="margin:8px 0 0">Local partition ≈ ${inst.rows} synthetic rows</p>
+        <span class="badge" style="margin-top:12px">Raw rows never leave bank</span></div>`).join("")}
+    </div>
+    <div class="card pad" style="margin-bottom:32px">
+      <h2>Global model (live)</h2>
+      <dl class="kv">
+        <div><dt>Version</dt><dd class="mono">${esc(model.version)}</dd></div>
+        <div><dt>Model hash</dt><dd class="mono primary break">${esc(model.model_hash)}</dd></div>
+        <div><dt>Algorithm</dt><dd>${esc(model.algorithm)}</dd></div>
+        <div><dt>Train RMSE (synthetic)</dt><dd>${esc(model.train_rmse)}</dd></div>
+        <div><dt>Estimators · learning rate</dt><dd>${model.n_estimators} · ${db.model.learning_rate}</dd></div>
+        <div><dt>Trained at</dt><dd>${esc(fmtDate(model.trained_at))}</dd></div>
+      </dl>
+      <p class="xs muted" style="margin:16px 0 8px">Feature importance</p>
+      ${imp.map(([n, v]) => `<div class="row small" style="gap:12px;margin-bottom:6px"><span style="width:190px">${esc(n)}</span>
+        <div class="progress" style="flex:1;min-width:80px"><div style="width:${(v * 100).toFixed(1)}%"></div></div><span class="tnum muted" style="width:52px;text-align:right">${(v * 100).toFixed(1)}%</span></div>`).join("")}
+      <p class="xs muted" style="margin:12px 0 0">${esc(model.note)}</p>
+    </div>
+    <h2 style="font-size:20px;margin-bottom:12px">Rounds</h2>
+    ${data.rounds.length === 0 ? `<div class="card dashed pad small muted">No federated rounds yet. Run a round to distribute the global GBM, train locally at three institutions, FedAvg-aggregate, and commit the new model hash to the ledger.</div>` : ""}
+    <div class="stack" style="--gap:16px">
+      ${data.rounds.map((r) => `<div class="card pad">
+        <div class="row between"><h3>Round ${r.round_number}</h3><span class="badge">${esc(r.status)}</span></div>
+        <p class="mono xs muted break" style="margin:8px 0 0">${esc(r.global_model_hash_before)} → <span class="primary">${esc(r.global_model_hash_after)}</span></p>
+        <p class="small muted" style="margin:4px 0 0">${esc(r.global_model_version_before)} → ${esc(r.global_model_version_after)} · ledger height ${r.ledger_block_height}</p>
+        <div class="table-wrap" style="margin-top:12px"><table>
+          <thead><tr><th>Institution</th><th>Rows trained</th><th>Local update hash</th><th>Shared</th><th>Raw data exported</th></tr></thead>
+          <tbody>${(r.clients || []).map((c) => `<tr><td>${esc(c.institution_name)}</td><td class="tnum">${c.rows_trained}</td>
+            <td class="mono xs trunc" title="${esc(c.local_model_hash)}">${esc(c.local_model_hash)}</td><td>${esc(c.shared)}</td><td class="good">${c.raw_data_exported ? "yes" : "no"}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+  $("#runfl").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; btn.innerHTML = `${icon("play")} Running round…`;
+    await wait(60);
+    try { const res = api.call("POST", "/api/fl/rounds"); toast(`FL round ${res.round_number} committed to ledger`); }
+    catch (err) { toast(err.message, true); }
+    if (parseRoute().path === "/federated") render();
+  });
+}
+
+function pageAudit(app, query) {
+  const data = api.call("GET", "/api/audit");
+  const st = { tab: query.get("tab") || "attestations" };
+  app.innerHTML = `
+  <div class="container page">
+    <h1>Audit explorer</h1>
+    <p class="muted" style="margin:4px 0 0">Attestations and analyst decisions — the compliance story in one place</p>
+    <div style="margin-top:32px">
+      <div class="tabs" id="tabs">
+        <button data-t="attestations">Attestations (${data.attestations.length})</button>
+        <button data-t="decisions">Decisions (${data.decisions.length})</button>
+        <button data-t="ledger">Ledger (${data.ledger.total_blocks} blocks)</button>
+      </div>
+      <div id="tabbody"></div>
+    </div>
+  </div>`;
+  const link = (cid, name) => `<a class="primary" style="text-decoration:none" href="#/console/customers/${encodeURIComponent(cid)}">${esc(name)}</a>`;
+  const drawTab = () => {
+    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === st.tab));
+    const body = $("#tabbody");
+    if (st.tab === "attestations") {
+      body.innerHTML = `<div class="card" style="overflow:hidden"><div class="table-wrap"><table>
+        <thead><tr><th>Customer</th><th>Score</th><th>Eligibility</th><th>Audit hash</th><th>Height</th><th>When</th><th></th></tr></thead>
+        <tbody>${data.attestations.map((a) => `<tr><td>${link(a.customer_id, a.display_name)}</td><td class="tnum">${a.risk_score}</td><td>${esc(a.eligibility)}</td>
+          <td class="mono xs trunc" title="${esc(a.audit_hash)}">${esc(a.audit_hash)}</td><td class="tnum muted">${a.ledger_height ?? "—"}</td>
+          <td class="small muted">${esc(fmtDate(a.created_at))}</td>
+          <td><button class="btn outline sm" data-verify="${esc(a.audit_hash)}">Verify</button></td></tr>`).join("")}</tbody></table></div></div>`;
+    } else if (st.tab === "decisions") {
+      body.innerHTML = `<div class="card" style="overflow:hidden"><div class="table-wrap"><table>
+        <thead><tr><th>Customer</th><th>Decision</th><th>Reason</th><th>Actor</th><th>When</th></tr></thead>
+        <tbody>${data.decisions.length === 0 ? `<tr><td colspan="5" class="muted">No decisions yet.</td></tr>` : ""}
+        ${data.decisions.map((d) => `<tr><td>${link(d.customer_id, d.display_name)}</td><td class="cap">${esc(humanDecision(d.decision))}</td>
+          <td class="small muted" style="max-width:420px">${esc(d.reason)}</td><td>${esc(d.actor_role)}</td><td class="small muted">${esc(fmtDate(d.created_at))}</td></tr>`).join("")}</tbody></table></div></div>`;
+    } else {
+      const led = api.call("GET", "/api/ledger?limit=200");
+      body.innerHTML = `
+        <div class="grid md-2" style="gap:16px">
+          <div class="card pad">
+            <h2>Chain integrity</h2>
+            <p class="small ${led.chain.ok ? "good" : "bad"}" style="margin:8px 0 0">${led.chain.ok ? "All block hashes and prev-links recompute correctly" : `Chain broken at height ${led.chain.broken_at}`}</p>
+            <dl class="kv">
+              <div><dt>Tip height</dt><dd class="tnum">${led.chain.tip_height}</dd></div>
+              <div><dt>Total blocks</dt><dd class="tnum">${led.stats.total_blocks}</dd></div>
+              <div><dt>KYC attestations</dt><dd class="tnum">${led.stats.kyc_attestations}</dd></div>
+              <div><dt>Model commits</dt><dd class="tnum">${led.stats.model_commits}</dd></div>
+            </dl>
+          </div>
+          <div class="card pad">
+            <h2>Verify an audit hash</h2>
+            <p class="small muted" style="margin:4px 0 0"><code>GET /api/ledger/verify/:auditHash</code></p>
+            <div class="row" style="margin-top:12px">
+              <input class="field mono" id="vh" style="flex:1 1 220px" placeholder="0x…" spellcheck="false" />
+              <button class="btn" id="vbtn">Verify</button>
+            </div>
+            <div id="vout" style="margin-top:12px"></div>
+          </div>
+        </div>
+        <div class="card" style="overflow:hidden;margin-top:16px"><div class="table-wrap"><table>
+          <thead><tr><th>Height</th><th>Type</th><th>Block hash</th><th>Prev hash</th><th>Payload</th><th>When</th></tr></thead>
+          <tbody>${led.blocks.map((b) => `<tr><td class="tnum">${b.height}</td><td><span class="badge">${esc(b.payload_type)}</span></td>
+            <td class="mono xs trunc" title="${esc(b.block_hash)}">${esc(b.block_hash)}</td><td class="mono xs trunc muted" title="${esc(b.prev_hash)}">${esc(b.prev_hash)}</td>
+            <td class="xs muted" style="max-width:320px">${esc(summarizePayload(b))}</td><td class="small muted">${esc(fmtDate(b.created_at))}</td></tr>`).join("")}</tbody>
+        </table></div></div>`;
+      const doVerify = () => {
+        const h = $("#vh").value.trim();
+        if (!h) return;
+        const res = api.call("GET", `/api/ledger/verify/${encodeURIComponent(h)}`);
+        $("#vout").innerHTML = `<p class="small ${res.valid ? "good" : "bad"}" style="margin:0 0 8px">${res.valid ? "✓ " : "✗ "}${esc(res.reason)}</p>
+          ${res.block ? `<pre class="json">${esc(JSON.stringify(res.block, null, 2))}</pre>` : ""}`;
+      };
+      $("#vbtn").addEventListener("click", doVerify);
+      $("#vh").addEventListener("keydown", (e) => { if (e.key === "Enter") doVerify(); });
+      if (st.prefill) { $("#vh").value = st.prefill; st.prefill = null; doVerify(); }
+    }
+  };
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) { st.tab = b.dataset.t; drawTab(); } });
+  $("#tabbody").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-verify]");
+    if (b) { st.tab = "ledger"; st.prefill = b.dataset.verify; drawTab(); }
+  });
+  if (query.get("verify")) { st.tab = "ledger"; st.prefill = query.get("verify"); }
+  drawTab();
+}
+function summarizePayload(b) {
+  const p = b.payload;
+  if (b.payload_type === "kyc_attestation") return `${p.customer_id} · score ${p.risk_score} · ${p.model_version}`;
+  if (b.payload_type === "model_registry") return `${p.model_version} · ${p.algorithm} · rmse ${p.train_rmse}`;
+  if (b.payload_type === "fl_model") return `round ${p.round_number} · ${p.model_version} · ${p.institutions.join(", ")}`;
+  return p.note || p.network || "";
+}
+
+function pageNotFound(app, path) {
+  app.innerHTML = `<div class="container page" style="text-align:center;padding-top:96px">
+    <h1 style="font-size:40px">404</h1><p class="muted">Oops! Page not found: <code>${esc(path)}</code></p>
+    <a class="btn link" href="#/">Return to Home</a></div>`;
+}
+
+/* ---------------- Boot ---------------- */
+loadDb();
+render();
+</script>
+</body>
+</html>

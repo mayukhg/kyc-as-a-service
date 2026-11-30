@@ -63,6 +63,7 @@ Surfaces: **case study**, **Analyst Console**, **API Playground**, **Federated L
 
 | Artifact | Path | How to open |
 |----------|------|-------------|
+| **Standalone full app (single HTML, no server)** | [`standalone/verifiable-kyc.html`](standalone/verifiable-kyc.html) | Double-click / open in any modern browser — Console, Playground + API explorer, Federated, Audit + ledger verify; state in localStorage |
 | Self-contained interactive mock | [`demo/architecture-working-mock.html`](demo/architecture-working-mock.html) | Open in browser |
 | In-depth slide deck + screenshots | [`demo/slides/index.html`](demo/slides/index.html) | Open in browser (←/→ keys) |
 | E2E workflow video | [`demo/video/e2e-workflow.mp4`](demo/video/e2e-workflow.mp4) | Play in any video player |
